@@ -21,6 +21,7 @@ class MLConfig(BaseModel):
     prediction_length: int = 10
     device: str = "cpu"
     num_samples: int = 20
+    min_prediction_points: int = 30
 
 
 class AgentConfig(BaseModel):

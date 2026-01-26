@@ -128,6 +128,7 @@ class AgentOrchestrator:
         errors = []
 
         # Step 1: Fetch current price
+        price_data = None
         try:
             price_data = self.data_client.get_current_price()
             self.price_buffer.add(price_data)
@@ -135,11 +136,11 @@ class AgentOrchestrator:
         except Exception as e:
             errors.append(f"Data fetch error: {e}")
             # Use last known price if available
-            last = self.price_buffer.get_latest()
-            current_price = last.price if last else 0
+            price_data = self.price_buffer.get_latest()
+            current_price = price_data.price if price_data else 0
 
         data_section = {
-            "source": "coingecko",
+            "source": price_data.source if price_data else "unknown",
             "current_price": current_price,
             "buffer_size": len(self.price_buffer),
         }
@@ -152,7 +153,8 @@ class AgentOrchestrator:
         prediction: Optional[PredictionResult] = None
         prediction_section = {}
 
-        if self.price_buffer.is_ready(min_points=30):
+        min_points = self.config.ml.min_prediction_points
+        if self.price_buffer.is_ready(min_points=min_points):
             try:
                 prices = self.price_buffer.get_prices()
                 prediction = self.predictor.predict(prices)
@@ -172,7 +174,7 @@ class AgentOrchestrator:
         else:
             prediction_section = {
                 "status": "waiting_for_data",
-                "points_needed": 30,
+                "points_needed": min_points,
                 "points_available": len(self.price_buffer),
             }
 

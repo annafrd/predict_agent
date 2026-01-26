@@ -10,6 +10,7 @@ ml:
   prediction_length: 10
   device: "cpu"
   num_samples: 20  # for probabilistic prediction
+  min_prediction_points: 30  # minimum data points before predicting
 
 agent:
   grok_model: "grok-2-latest"
