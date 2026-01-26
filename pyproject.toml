@@ -1,0 +1,60 @@
+[tool.poetry]
+name = "predict-agent"
+version = "0.1.0"
+description = "Solana DeFi Price Prediction Agent PoC"
+authors = ["Stephen <stephen@example.com>"]
+readme = "README.md"
+packages = [{include = "src"}]
+
+[tool.poetry.dependencies]
+python = ">=3.10,<3.13"
+
+# Core ML - use compatible versions
+torch = ">=2.0,<3.0"
+chronos-forecasting = ">=1.0"
+
+# Data
+pycoingecko = ">=3.0"
+
+# LLM
+openai = ">=1.0"
+
+# Solana
+solana = ">=0.30"
+solders = ">=0.20"
+
+# RAG
+faiss-cpu = ">=1.7"
+sentence-transformers = ">=2.2"
+
+# Utilities
+pydantic = ">=2.0"
+pyyaml = ">=6.0"
+python-dotenv = ">=1.0"
+numpy = ">=1.24"
+pandas = ">=2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=7.0"
+black = ">=23.0"
+ruff = ">=0.1"
+ipykernel = ">=6.0"
+jupyter = ">=1.0"
+matplotlib = ">=3.7"
+
+[tool.poetry.scripts]
+predict-agent = "demo.run_agent:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 100
+target-version = ['py310']
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]

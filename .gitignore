@@ -1,0 +1,59 @@
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# Poetry
+# Don't ignore poetry.lock - it should be committed for reproducible builds
+# poetry.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Claude
+.claude/
+
+# Logs
+logs/
+*.log
+*.jsonl
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ML Models (downloaded on first run)
+*.pt
+*.pth
+*.bin
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+# NOTE: Poetry is the recommended package manager. Use `poetry install` instead.
+# This file is provided for compatibility with pip-based workflows.
+
+# Core ML
+torch>=2.0,<3.0
+chronos-forecasting>=1.0
+
+# Data
+pycoingecko>=3.0
+
+# LLM
+openai>=1.0
+
+# Solana
+solana>=0.30
+solders>=0.20
+
+# RAG
+faiss-cpu>=1.7
+sentence-transformers>=2.2
+
+# Utilities
+pydantic>=2.0
+pyyaml>=6.0
+python-dotenv>=1.0
+numpy>=1.24
+pandas>=2.0

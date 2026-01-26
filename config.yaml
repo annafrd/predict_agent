@@ -1,0 +1,29 @@
+# Solana DeFi Price Prediction Agent Configuration
+
+data:
+  primary_source: "coingecko"
+  price_buffer_length: 120
+  rate_limit_delay: 2.1  # seconds between API calls
+
+ml:
+  model: "amazon/chronos-t5-small"
+  prediction_length: 10
+  device: "cpu"
+  num_samples: 20  # for probabilistic prediction
+
+agent:
+  grok_model: "grok-2-latest"
+  grok_base_url: "https://api.x.ai/v1"
+  rag_top_k: 3
+  loop_interval: 60  # seconds between agent cycles
+
+guardrails:
+  volatility_threshold_warn: 0.05  # 5% - warning
+  volatility_threshold_block: 0.10  # 10% - block trades
+  confidence_threshold: 0.3  # minimum acceptable confidence
+  max_position_pct: 0.10  # max 10% of portfolio per trade
+  enable_rpc_check: true  # Enable Solana RPC volatility check
+
+simulation:
+  default_portfolio_usd: 10000
+  slippage_estimate: 0.005  # 0.5%
