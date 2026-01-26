@@ -20,61 +20,125 @@ predict_agent/
 └── pyproject.toml
 ```
 
-## Quick Start
+## Prerequisites
+
+- **Python 3.10+**
+- **Poetry** for dependency management
+- **Node.js 18+** (for web frontend only)
+
+## Installation
 
 ```bash
-# Install dependencies
+# Clone and navigate to project
+cd predict_agent
+
+# Install Python dependencies
 poetry install
+
+# Activate virtual environment
+poetry shell
+
+# (Optional) For web frontend
+cd frontend && npm install && cd ..
 
 # Configure environment
 cp .env.example .env
-# Edit .env and add your GROK_API_KEY
-
-# Run the CLI agent
-poetry run predict-agent --cycles 3 --interval 30
+# Edit .env and add your API keys
 ```
 
-## Running the Web Dashboard
+---
 
-**Terminal 1 - Backend:**
+## Running the Application
+
+### Method 1: CLI (Command Line Interface)
+
+The simplest way to run the agent.
+
 ```bash
-poetry run uvicorn backend.api:app --reload --port 8000
+# Activate environment first
+poetry shell
+
+# Run with default settings (3 cycles, 60s interval)
+predict-agent
+
+# Or without activating shell
+poetry run predict-agent
 ```
 
-**Terminal 2 - Frontend:**
+**CLI Options:**
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--cycles N` | 3 | Number of cycles (0 = indefinite) |
+| `--interval N` | 60 | Seconds between cycles |
+| `--config PATH` | config.yaml | Custom config file |
+| `--skip-historical` | false | Skip historical data fetch |
+| `--quiet` | false | Reduce output verbosity |
+
+**Examples:**
+
+```bash
+# Run 10 cycles with 30-second intervals
+predict-agent --cycles 10 --interval 30
+
+# Run indefinitely until Ctrl+C
+predict-agent --cycles 0
+
+# Quick test without historical data
+predict-agent --cycles 1 --skip-historical
+
+# Quiet mode with custom config
+predict-agent --cycles 5 --quiet --config /path/to/config.yaml
+```
+
+---
+
+### Method 2: Web Dashboard (Frontend + Backend)
+
+A visual interface with real-time updates via WebSocket.
+
+```
++------------------+            +------------------+
+|  React Frontend  |<-HTTP/WS-->|  FastAPI Backend |
+|   (Port 5173)    |            |   (Port 8000)    |
++------------------+            +------------------+
+```
+
+**Step 1: Start Backend API**
+
+```bash
+poetry shell
+uvicorn backend.api:app --reload --port 8000
+```
+
+**Step 2: Start Frontend** (in a new terminal)
+
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 
-Open http://localhost:5173 in your browser.
+**Step 3: Open Browser**
 
-### Realtime Updates
+Navigate to `http://localhost:5173`
 
-The dashboard uses WebSocket for realtime log streaming. New cycle results appear instantly without polling. A connection indicator in the header shows:
-- **Live** - Connected and receiving updates in realtime
+**Dashboard Features:**
+- Real-time price and prediction display
+- Live log streaming via WebSocket
+- Cycle history with charts
+- Manual cycle trigger / Start-Stop controls
+- Session export and review
+
+**WebSocket Status Indicator:**
+- **Live** - Connected and receiving updates
 - **Reconnecting...** - Connection lost, auto-reconnecting
 
-## CLI Usage
+---
 
-```bash
-# Run 3 cycles with 30 second intervals
-poetry run predict-agent --cycles 3 --interval 30
-
-# Run indefinitely with default settings
-poetry run predict-agent --cycles 0
-
-# Run in quiet mode
-poetry run predict-agent --cycles 5 --quiet
-
-# Use custom config
-poetry run predict-agent --config /path/to/config.yaml
-```
 
 ## Configuration
 
-Edit `config.yaml` to customize:
+Edit `config.yaml` to customize behavior:
 
 ```yaml
 data:
@@ -107,31 +171,76 @@ simulation:
   slippage_estimate: 0.005
 ```
 
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GROK_API_KEY` | Yes* | Grok LLM API key |
+| `COINGECKO_API_KEY` | No | Higher rate limits |
+| `SOLANA_RPC_URL` | No | Custom RPC endpoint |
+
+*Without `GROK_API_KEY`, the agent uses fallback rule-based recommendations.
+
+**Setup:**
+
+```bash
+# Create .env file
+cat > .env << EOF
+GROK_API_KEY=your_grok_api_key_here
+COINGECKO_API_KEY=your_coingecko_key_here
+SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+EOF
+```
+
+---
+
 ## Sample Output
+
+**CLI Output:**
+
+```
+============================================================
+STARTING AGENT LOOP
+============================================================
+Running 3 cycles...
+
+[Cycle 1] Price: $142.35 | Predicted: $143.12 (+0.54%) | Action: HOLD
+[Cycle 2] Price: $142.50 | Predicted: $143.25 (+0.53%) | Action: HOLD
+[Cycle 3] Price: $142.80 | Predicted: $144.10 (+0.91%) | Action: BUY
+
+Action Summary:
+  BUY: 1
+  HOLD: 2
+```
+
+**JSON Log Entry:**
 
 ```json
 {
   "timestamp": "2026-01-26T14:30:00Z",
-  "current_price": 95.42,
+  "cycle_id": 1,
+  "data": {
+    "current_price": 142.35,
+    "source": "coingecko"
+  },
   "prediction": {
-    "predicted_price": 96.15,
-    "predicted_change_pct": 0.76
+    "predicted_price": 143.12,
+    "predicted_change_pct": 0.54,
+    "confidence_score": 0.72
   },
   "reasoning": {
-    "recommendation": "BUY",
-    "confidence": "MEDIUM"
+    "recommendation": "HOLD",
+    "confidence": "MEDIUM",
+    "explanation": "Modest upward prediction with moderate confidence..."
   },
   "guardrails": {
-    "final_result": "PASS"
+    "final_result": "PASS",
+    "should_trade": true
+  },
+  "simulation": {
+    "action": "HOLD"
   }
 }
 ```
-
-## API Keys
-
-| Key | Required | Source |
-|-----|----------|--------|
-| `GROK_API_KEY` | Optional* | [x.ai](https://x.ai) |
-| `COINGECKO_API_KEY` | No | [CoinGecko](https://www.coingecko.com/en/api) |
-
-*Without Grok API key, the agent uses fallback rule-based recommendations.
