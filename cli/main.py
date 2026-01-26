@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """Main entry point for running the Solana DeFi Price Prediction Agent."""
 import argparse
-import sys
-from pathlib import Path
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from src.agent.orchestrator import AgentOrchestrator
-from src.utils.config import load_config
+from core.agent.orchestrator import AgentOrchestrator
+from core.utils.config import load_config
 
 
 def main():
@@ -19,13 +14,13 @@ def main():
         epilog="""
 Examples:
   # Run 3 cycles with 30 second intervals
-  python run_agent.py --cycles 3 --interval 30
+  predict-agent --cycles 3 --interval 30
 
   # Run indefinitely with default settings
-  python run_agent.py
+  predict-agent
 
   # Run in quiet mode
-  python run_agent.py --cycles 5 --quiet
+  predict-agent --cycles 5 --quiet
         """,
     )
 
@@ -66,7 +61,7 @@ Examples:
 
     # Check for API key
     if not config.grok_api_key:
-        print("\n⚠️  Warning: GROK_API_KEY not found in environment.")
+        print("\nWarning: GROK_API_KEY not found in environment.")
         print("   LLM reasoning will use fallback rule-based decisions.")
         print("   Set GROK_API_KEY in .env file for full functionality.\n")
 

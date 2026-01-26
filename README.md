@@ -2,6 +2,24 @@
 
 A proof-of-concept AI agent that fetches real-time SOL/USDC price data, runs ML inference for short-term price prediction, and uses LLM reasoning to output simulated trade recommendations.
 
+## Project Structure
+
+```
+predict_agent/
+├── backend/           # FastAPI server
+├── cli/               # Command-line interface
+├── core/              # Core business logic
+│   ├── agent/         # Orchestrator, Grok client, RAG, guardrails
+│   ├── data/          # CoinGecko client, price buffer, Solana RPC
+│   ├── knowledge/     # Solana knowledge base
+│   ├── ml/            # ML predictor, preprocessor
+│   ├── simulation/    # Transaction builder, logger
+│   └── utils/         # Config loading
+├── frontend/          # React dashboard
+├── config.yaml
+└── pyproject.toml
+```
+
 ## Quick Start
 
 ```bash
@@ -12,8 +30,40 @@ poetry install
 cp .env.example .env
 # Edit .env and add your GROK_API_KEY
 
-# Run the agent
+# Run the CLI agent
 poetry run predict-agent --cycles 3 --interval 30
+```
+
+## Running the Web Dashboard
+
+**Terminal 1 - Backend:**
+```bash
+poetry run uvicorn backend.api:app --reload --port 8000
+```
+
+**Terminal 2 - Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 in your browser.
+
+## CLI Usage
+
+```bash
+# Run 3 cycles with 30 second intervals
+poetry run predict-agent --cycles 3 --interval 30
+
+# Run indefinitely with default settings
+poetry run predict-agent --cycles 0
+
+# Run in quiet mode
+poetry run predict-agent --cycles 5 --quiet
+
+# Use custom config
+poetry run predict-agent --config /path/to/config.yaml
 ```
 
 ## Configuration
