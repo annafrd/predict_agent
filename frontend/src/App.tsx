@@ -1,7 +1,83 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AgentStatus, CycleLog, Session } from './types';
 import * as api from './api';
 import './App.css';
+
+interface TextLog {
+  id: number;
+  timestamp: string;
+  level: string;
+  message: string;
+}
+
+type WebSocketMessage =
+  | { type: 'init'; logs: CycleLog[] }
+  | { type: 'init_text_logs'; logs: TextLog[] }
+  | { type: 'log'; log: CycleLog }
+  | { type: 'status'; status: AgentStatus }
+  | { type: 'text_log'; log: TextLog };
+
+function useWebSocket(
+  onMessage: (msg: WebSocketMessage) => void,
+  onConnectionChange: (connected: boolean) => void
+) {
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<number | null>(null);
+
+  const connect = useCallback(() => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) return;
+
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/logs`);
+
+    ws.onopen = () => {
+      onConnectionChange(true);
+      // Start ping interval to keep connection alive
+      const pingInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send('ping');
+        }
+      }, 30000);
+      ws.addEventListener('close', () => clearInterval(pingInterval));
+    };
+
+    ws.onmessage = (event) => {
+      if (event.data === 'pong') return;
+      try {
+        const msg = JSON.parse(event.data) as WebSocketMessage;
+        onMessage(msg);
+      } catch (e) {
+        console.error('Failed to parse WebSocket message:', e);
+      }
+    };
+
+    ws.onclose = () => {
+      onConnectionChange(false);
+      wsRef.current = null;
+      // Reconnect after 2 seconds
+      reconnectTimeoutRef.current = window.setTimeout(connect, 2000);
+    };
+
+    ws.onerror = (err) => {
+      console.error('WebSocket error:', err);
+      ws.close();
+    };
+
+    wsRef.current = ws;
+  }, [onMessage, onConnectionChange]);
+
+  useEffect(() => {
+    connect();
+    return () => {
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+      wsRef.current?.close();
+    };
+  }, [connect]);
+
+  return wsRef;
+}
 
 function App() {
   const [status, setStatus] = useState<AgentStatus | null>(null);
@@ -12,6 +88,46 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [intervalSec, setIntervalSec] = useState(60);
   const [cycles, setCycles] = useState(0);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [textLogs, setTextLogs] = useState<TextLog[]>([]);
+  const selectedLogRef = useRef<CycleLog | null>(null);
+  const logsEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep ref in sync with state for WebSocket callback
+  useEffect(() => {
+    selectedLogRef.current = selectedLog;
+  }, [selectedLog]);
+
+  const handleWebSocketMessage = useCallback((msg: WebSocketMessage) => {
+    if (msg.type === 'init') {
+      setLogs(msg.logs);
+      if (msg.logs.length > 0 && !selectedLogRef.current) {
+        setSelectedLog(msg.logs[msg.logs.length - 1]);
+      }
+    } else if (msg.type === 'init_text_logs') {
+      setTextLogs(msg.logs);
+    } else if (msg.type === 'log') {
+      setLogs((prev) => {
+        // Check if log already exists (by cycle_id)
+        const exists = prev.some((l) => l.cycle_id === msg.log.cycle_id);
+        if (exists) return prev;
+        const newLogs = [...prev, msg.log];
+        return newLogs;
+      });
+      // Auto-select the latest log
+      setSelectedLog(msg.log);
+    } else if (msg.type === 'text_log') {
+      setTextLogs((prev) => {
+        // Deduplicate by ID
+        if (prev.some((l) => l.id === msg.log.id)) return prev;
+        return [...prev, msg.log];
+      });
+    } else if (msg.type === 'status') {
+      setStatus(msg.status);
+    }
+  }, []);
+
+  useWebSocket(handleWebSocketMessage, setWsConnected);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -22,18 +138,6 @@ function App() {
     }
   }, []);
 
-  const fetchLogs = useCallback(async () => {
-    try {
-      const data = await api.getLogs();
-      setLogs(data.logs);
-      if (data.logs.length > 0 && !selectedLog) {
-        setSelectedLog(data.logs[data.logs.length - 1]);
-      }
-    } catch (e) {
-      console.error('Logs fetch failed:', e);
-    }
-  }, [selectedLog]);
-
   const fetchSessions = useCallback(async () => {
     try {
       const data = await api.getSessions();
@@ -43,33 +147,28 @@ function App() {
     }
   }, []);
 
+  // Initial fetch for status and sessions
   useEffect(() => {
     fetchStatus();
     fetchSessions();
-    const statusInterval = window.setInterval(fetchStatus, 5000);
+    // Periodic status fetch as fallback (less frequent since we have WebSocket)
+    const statusInterval = window.setInterval(fetchStatus, 10000);
     return () => clearInterval(statusInterval);
   }, [fetchStatus, fetchSessions]);
 
+  // Auto-scroll logs to bottom
   useEffect(() => {
-    if (status?.running) {
-      const logsInterval = window.setInterval(() => {
-        fetchLogs();
-        fetchStatus();
-      }, 3000);
-      return () => clearInterval(logsInterval);
-    }
-  }, [status?.running, fetchLogs, fetchStatus]);
+    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [textLogs]);
 
   const handleInitialize = async () => {
-    setLoading('init');
     setError(null);
     try {
       await api.initialize(false);
-      await fetchStatus();
+      // Initialization runs in background, status will update via WebSocket
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to initialize');
     }
-    setLoading(null);
   };
 
   const handleRunCycle = async () => {
@@ -118,6 +217,7 @@ function App() {
       await api.resetAgent();
       setLogs([]);
       setSelectedLog(null);
+      setTextLogs([]);
       await fetchStatus();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to reset');
@@ -145,6 +245,10 @@ function App() {
     <div className="app">
       <header className="header">
         <h1>Solana Price Prediction Agent</h1>
+        <div className={`connection-status ${wsConnected ? 'connected' : 'disconnected'}`}>
+          <span className="status-dot"></span>
+          {wsConnected ? 'Live' : 'Reconnecting...'}
+        </div>
       </header>
 
       <div className="layout">
@@ -155,9 +259,9 @@ function App() {
               <button
                 className="btn btn-primary"
                 onClick={handleInitialize}
-                disabled={loading === 'init' || status?.initialized}
+                disabled={status?.initializing || status?.initialized}
               >
-                {loading === 'init' ? 'Initializing...' : 'Initialize Agent'}
+                {status?.initializing ? 'Initializing...' : 'Initialize Agent'}
               </button>
 
               <button
@@ -214,7 +318,9 @@ function App() {
               </button>
             </div>
 
-            {error && <div className="error">{error}</div>}
+            {(error || status?.init_error) && (
+              <div className="error">{error || status?.init_error}</div>
+            )}
           </section>
 
           <section className="panel">
@@ -223,14 +329,22 @@ function App() {
               <StatusItem
                 label="State"
                 value={
-                  !status?.initialized
+                  status?.initializing
+                    ? 'Initializing...'
+                    : status?.init_error
+                    ? 'Error'
+                    : !status?.initialized
                     ? 'Not Ready'
                     : status.running
                     ? 'Running'
                     : 'Ready'
                 }
                 className={
-                  !status?.initialized
+                  status?.initializing
+                    ? 'initializing'
+                    : status?.init_error
+                    ? 'stopped'
+                    : !status?.initialized
                     ? 'stopped'
                     : status.running
                     ? 'running'
@@ -297,6 +411,27 @@ function App() {
             ) : (
               <div className="empty-state">No cycles recorded yet.</div>
             )}
+          </section>
+
+          <section className="panel logs-panel">
+            <h2>Logs</h2>
+            <div className="logs-container">
+              {textLogs.length > 0 ? (
+                textLogs.map((log) => (
+                  <div key={log.id} className={`log-entry log-${log.level}`}>
+                    <span className="log-time">
+                      {new Date(log.timestamp).toLocaleTimeString()}
+                    </span>
+                    <span className="log-message">{log.message}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="empty-state">
+                  No logs yet. Initialize the agent to see logs.
+                </div>
+              )}
+              <div ref={logsEndRef} />
+            </div>
           </section>
         </main>
       </div>

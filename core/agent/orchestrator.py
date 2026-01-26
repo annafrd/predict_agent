@@ -1,7 +1,7 @@
 """Main agent orchestrator tying all components together."""
 import time
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Callable
 
 from ..data.coingecko_client import CoinGeckoClient
 from ..data.price_buffer import PriceBuffer
@@ -79,6 +79,26 @@ class AgentOrchestrator:
         self.logger = SimulationLogger()
 
         self._running = False
+        self._log_callback: Optional[Callable[[str, str], None]] = None
+
+    def set_log_callback(self, callback: Callable[[str, str], None]) -> None:
+        """Set a callback for text log messages.
+
+        Args:
+            callback: Function that receives (level, message) for each log.
+        """
+        self._log_callback = callback
+
+    def _log(self, message: str, level: str = "info") -> None:
+        """Log a message, calling the callback if set.
+
+        Args:
+            message: The log message.
+            level: Log level (info, warn, error, success).
+        """
+        print(message)
+        if self._log_callback:
+            self._log_callback(level, message)
 
     def initialize(self, fetch_historical: bool = True) -> None:
         """Initialize the agent by loading historical data.
@@ -86,37 +106,37 @@ class AgentOrchestrator:
         Args:
             fetch_historical: Whether to fetch historical prices.
         """
-        print("Initializing agent...")
+        self._log("Initializing agent...")
 
         if fetch_historical:
-            print("Fetching historical price data...")
+            self._log("Fetching historical price data...")
             try:
                 historical = self.data_client.get_historical_prices(days=1)
                 # Take last N points for buffer
                 recent = historical[-self.config.data.price_buffer_length:]
                 self.price_buffer.add_many(recent)
-                print(f"Loaded {len(self.price_buffer)} historical price points")
+                self._log(f"Loaded {len(self.price_buffer)} historical price points", "success")
             except Exception as e:
-                print(f"Warning: Could not fetch historical data: {e}")
-                print("Will collect data from live prices...")
+                self._log(f"Warning: Could not fetch historical data: {e}", "warn")
+                self._log("Will collect data from live prices...", "warn")
 
         # Pre-load ML model
-        print("Loading ML model (this may take a moment)...")
+        self._log("Loading ML model (this may take a moment)...")
         try:
             self.predictor._load_model()
-            print("ML model loaded successfully")
+            self._log("ML model loaded successfully", "success")
         except Exception as e:
-            print(f"Warning: Could not pre-load ML model: {e}")
+            self._log(f"Warning: Could not pre-load ML model: {e}", "warn")
 
         # Pre-build RAG index
-        print("Building RAG index...")
+        self._log("Building RAG index...")
         try:
             self.rag._build_index()
-            print("RAG index built successfully")
+            self._log("RAG index built successfully", "success")
         except Exception as e:
-            print(f"Warning: Could not build RAG index: {e}")
+            self._log(f"Warning: Could not build RAG index: {e}", "warn")
 
-        print("Initialization complete!")
+        self._log("Initialization complete!", "success")
 
     def run_single_cycle(self) -> AgentCycleLog:
         """Run a single agent cycle.
@@ -386,9 +406,7 @@ class AgentOrchestrator:
             cycle += 1
 
             if verbose:
-                print(f"\n{'='*60}")
-                print(f"Starting cycle {cycle} at {datetime.utcnow().isoformat()}")
-                print(f"{'='*60}")
+                self._log(f"Starting cycle {cycle} at {datetime.utcnow().isoformat()}")
 
             try:
                 log = self.run_single_cycle()
@@ -398,19 +416,17 @@ class AgentOrchestrator:
                     print(SimulationLogger.format_log_for_display(log))
 
             except Exception as e:
-                if verbose:
-                    print(f"Cycle {cycle} failed with error: {e}")
+                self._log(f"Cycle {cycle} failed with error: {e}", "error")
 
             # Check if we've reached the target number of cycles
             if num_cycles is not None and cycle >= num_cycles:
-                if verbose:
-                    print(f"\nCompleted {num_cycles} cycles.")
+                self._log(f"Completed {num_cycles} cycles.", "success")
                 break
 
             # Wait for next cycle
             if self._running and (num_cycles is None or cycle < num_cycles):
                 if verbose:
-                    print(f"\nWaiting {interval} seconds until next cycle...")
+                    self._log(f"Waiting {interval} seconds until next cycle...")
                 time.sleep(interval)
 
         self._running = False

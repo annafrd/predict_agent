@@ -13,7 +13,7 @@ ml:
   min_prediction_points: 30  # minimum data points before predicting
 
 agent:
-  grok_model: "grok-2-latest"
+  grok_model: "grok-3-mini"
   grok_base_url: "https://api.x.ai/v1"
   rag_top_k: 3
   loop_interval: 60  # seconds between agent cycles

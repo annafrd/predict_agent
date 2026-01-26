@@ -50,6 +50,12 @@ npm run dev
 
 Open http://localhost:5173 in your browser.
 
+### Realtime Updates
+
+The dashboard uses WebSocket for realtime log streaming. New cycle results appear instantly without polling. A connection indicator in the header shows:
+- **Live** - Connected and receiving updates in realtime
+- **Reconnecting...** - Connection lost, auto-reconnecting
+
 ## CLI Usage
 
 ```bash

@@ -1,5 +1,7 @@
 export interface AgentStatus {
   initialized: boolean;
+  initializing: boolean;
+  init_error: string | null;
   running: boolean;
   buffer_size: number;
   buffer_ready: boolean;

@@ -14,11 +14,52 @@
 .header {
   padding: 20px;
   border-bottom: 1px solid #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .header h1 {
   color: #00d9ff;
   font-size: 1.5rem;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #0f0f23;
+}
+
+.connection-status.connected {
+  color: #10b981;
+}
+
+.connection-status.disconnected {
+  color: #f59e0b;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.connection-status.connected .status-dot {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .layout {
@@ -188,6 +229,11 @@ select:focus {
   color: #ef4444;
 }
 
+.status-value.initializing {
+  color: #f59e0b;
+  animation: pulse 1.5s infinite;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px;
@@ -347,4 +393,64 @@ select:focus {
 
 .log-table tbody tr.selected {
   background: #0f3460;
+}
+
+/* Logs Panel */
+.logs-panel {
+  max-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logs-panel h2 {
+  flex-shrink: 0;
+}
+
+.logs-container {
+  flex: 1;
+  overflow-y: auto;
+  background: #0f0f23;
+  border-radius: 6px;
+  padding: 10px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  max-height: 300px;
+}
+
+.log-entry {
+  padding: 4px 0;
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid #1a1a2e;
+}
+
+.log-entry:last-of-type {
+  border-bottom: none;
+}
+
+.log-time {
+  color: #6b7280;
+  flex-shrink: 0;
+  min-width: 80px;
+}
+
+.log-message {
+  color: #e5e7eb;
+  word-break: break-word;
+}
+
+.log-info .log-message {
+  color: #e5e7eb;
+}
+
+.log-success .log-message {
+  color: #10b981;
+}
+
+.log-warn .log-message {
+  color: #f59e0b;
+}
+
+.log-error .log-message {
+  color: #ef4444;
 }
