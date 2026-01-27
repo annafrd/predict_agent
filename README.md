@@ -268,9 +268,9 @@ nano .env  # Add your GROK_API_KEY
 
 **Step 4: Access Application**
 
-- API: `http://YOUR_EC2_PUBLIC_IP:8000`
-- API Docs: `http://YOUR_EC2_PUBLIC_IP:8000/docs`
-- Health Check: `http://YOUR_EC2_PUBLIC_IP:8000/api/status`
+- API: `http://YOUR_EC2_PUBLIC_IP`
+- API Docs: `http://YOUR_EC2_PUBLIC_IP/docs`
+- Health Check: `http://YOUR_EC2_PUBLIC_IP/api/status`
 
 ---
 
