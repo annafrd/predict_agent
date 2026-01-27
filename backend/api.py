@@ -7,6 +7,8 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core.agent.orchestrator import AgentOrchestrator
@@ -92,10 +94,10 @@ def add_text_log(level: str, message: str):
         asyncio.run_coroutine_threadsafe(broadcast_text_log(entry), _main_loop)
 
 
-# CORS for React dev server
+# CORS for React dev server and production
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["*"],  # Allow all origins (frontend served from same server in prod)
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -447,3 +449,22 @@ async def broadcast_status(status_data: dict):
 async def broadcast_text_log(log_entry: dict):
     """Broadcast a text log entry to all connected WebSocket clients."""
     await ws_manager.broadcast({"type": "text_log", "log": log_entry})
+
+
+# Serve frontend static files (must be after all API routes)
+FRONTEND_DIR = Path(__file__).parent.parent / "frontend" / "dist"
+
+if FRONTEND_DIR.exists():
+    # Serve static assets (js, css, images)
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+
+    # Serve index.html for all non-API routes (SPA fallback)
+    @app.get("/{full_path:path}")
+    async def serve_frontend(full_path: str):
+        """Serve the React frontend for all non-API routes."""
+        # Check if requesting a specific file that exists
+        file_path = FRONTEND_DIR / full_path
+        if file_path.is_file():
+            return FileResponse(file_path)
+        # Otherwise serve index.html (SPA routing)
+        return FileResponse(FRONTEND_DIR / "index.html")
