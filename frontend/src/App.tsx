@@ -147,6 +147,15 @@ function App() {
     }
   }, []);
 
+  const fetchLogs = useCallback(async () => {
+    try {
+      const data = await api.getLogs();
+      setLogs(data.logs);
+    } catch (e) {
+      console.error('Logs fetch failed:', e);
+    }
+  }, []);
+
   // Initial fetch for status and sessions
   useEffect(() => {
     fetchStatus();
