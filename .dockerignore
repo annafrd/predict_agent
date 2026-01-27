@@ -57,5 +57,8 @@ Thumbs.db
 *.bak
 *.tmp
 
-# Deployment scripts (not needed in container)
-deploy/
+# Deployment scripts (keep entrypoint.sh)
+deploy/ec2-setup.sh
+deploy/deploy.sh
+deploy/nginx.conf
+deploy/ssl/

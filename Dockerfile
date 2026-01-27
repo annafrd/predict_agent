@@ -23,6 +23,7 @@ WORKDIR /app
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    gosu \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Poetry
@@ -44,13 +45,19 @@ COPY config.yaml ./
 # Copy built frontend
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-# Create logs directory
-RUN mkdir -p logs
-
-# Create non-root user
+# Create non-root user and directories with proper permissions
 RUN useradd --create-home --shell /bin/bash appuser \
-    && chown -R appuser:appuser /app
-USER appuser
+    && mkdir -p /app/logs \
+    && mkdir -p /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /app \
+    && chown -R appuser:appuser /home/appuser/.cache
+
+# Set HuggingFace cache directory
+ENV HF_HOME=/home/appuser/.cache/huggingface
+
+# Copy entrypoint script
+COPY deploy/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 # Expose port
 EXPOSE 8000
@@ -58,6 +65,9 @@ EXPOSE 8000
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f http://localhost:8000/api/status || exit 1
+
+# Use entrypoint to fix permissions then drop to appuser
+ENTRYPOINT ["/entrypoint.sh"]
 
 # Default command - run the API server
 CMD ["uvicorn", "backend.api:app", "--host", "0.0.0.0", "--port", "8000"]
