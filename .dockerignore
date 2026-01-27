@@ -1,0 +1,61 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv
+venv
+env
+.eggs
+*.egg-info
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+
+# Node
+node_modules
+frontend/node_modules
+
+# Build artifacts
+dist
+build
+*.egg
+
+# Documentation
+*.md
+!README.md
+docs/
+
+# Tests
+tests/
+*_test.py
+test_*.py
+
+# Misc
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+
+# Deployment scripts (not needed in container)
+deploy/

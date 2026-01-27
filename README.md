@@ -244,3 +244,54 @@ Action Summary:
   }
 }
 ```
+
+---
+
+## AWS EC2 Deployment
+
+### Quick Start (Recommended Instance: t3.medium or larger)
+
+**Step 1: Launch EC2 Instance**
+
+**Step 2: Connect and Setup**
+
+**Step 3: Deploy Application**
+
+```bash
+# Configure environment
+cp .env.example .env
+nano .env  # Add your GROK_API_KEY
+
+# Start application
+./deploy/deploy.sh start
+```
+
+**Step 4: Access Application**
+
+- API: `http://YOUR_EC2_PUBLIC_IP:8000`
+- API Docs: `http://YOUR_EC2_PUBLIC_IP:8000/docs`
+- Health Check: `http://YOUR_EC2_PUBLIC_IP:8000/api/status`
+
+---
+
+### Deployment Commands
+
+```bash
+# Start/restart application
+./deploy/deploy.sh start
+
+# Stop application
+./deploy/deploy.sh stop
+
+# View logs
+./deploy/deploy.sh logs
+
+# Check status
+./deploy/deploy.sh status
+
+# Update to latest version
+./deploy/deploy.sh update
+
+# Clean up everything
+./deploy/deploy.sh clean
+```
